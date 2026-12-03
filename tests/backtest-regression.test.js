@@ -203,4 +203,27 @@ test('historical date guard does not inspect the entry bar',()=>{
   assert.deepEqual(engine.signal(b,40,strategy),before,strategy);
  }
 });
+test('breakout compares volume against the preceding 20 sessions only',()=>{
+ const b=sample();Object.assign(b[39],{high:145,close:143,volume:1501});
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,true);
+ b[39].volume=1500;
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,false);
+ b[39].volume=1499;
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,false);
+});
+test('breakout requires a positive historical volume baseline and a price breakout',()=>{
+ const b=sample();Object.assign(b[39],{high:145,close:143,volume:2000});
+ for(let i=19;i<39;i++)b[i].volume=0;
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,false);
+ for(let i=19;i<39;i++)b[i].volume=1000;
+ b[39].close=140;
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,false);
+});
+test('breakout uses exactly 20 historical sessions and never reads the entry bar',()=>{
+ const b=sample();Object.assign(b[39],{high:145,close:143,volume:1501});
+ b[18].volume=10000000;b[40]=null;
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,true);
+ b[19].volume=2000;
+ assert.equal(engine.signal(b,40,'거래량 돌파').active,false);
+});
 console.log('Regression tests passed');
