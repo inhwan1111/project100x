@@ -26,10 +26,11 @@ function signal(bars,i,strategy){
   previousDate=b.date;
  }
  if(history.some(b=>!b||![b.open,b.high,b.low,b.close,b.volume].every(x=>typeof x==='number'&&Number.isFinite(x))||Math.min(b.open,b.high,b.low,b.close)<=0||!Number.isSafeInteger(b.volume)||b.volume<0||b.high<Math.max(b.open,b.close,b.low)||b.low>Math.min(b.open,b.close,b.high)))return {active:false,reason:'과거 OHLCV 데이터 오류'};
- const recent=history.slice(1),last=history[20],ma20=mean(recent.map(x=>x.close)),vol20=mean(recent.map(x=>x.volume));
- const prior=bars.slice(i-21,i-1),high20=Math.max(...prior.map(x=>x.high));
+ const recent=history.slice(1),last=history[20],ma20=mean(recent.map(x=>x.close));
+ // Compare the signal bar against the preceding 20 sessions, excluding itself.
+ const prior=history.slice(0,-1),high20=Math.max(...prior.map(x=>x.high)),vol20=mean(prior.map(x=>x.volume));
  if(strategy==='추세 눌림목')return {active:last.close>ma20&&last.low<=ma20*1.015&&last.close>bars[i-6].close,reason:'20일선 근처 상승 추세'};
- if(strategy==='거래량 돌파')return {active:last.close>high20&&last.volume>vol20*1.5,reason:'전고점 및 거래량 돌파'};
+ if(strategy==='거래량 돌파')return {active:vol20>0&&last.close>high20&&last.volume>vol20*1.5,reason:'전고점 및 거래량 돌파'};
  if(strategy==='과매도 반등'){
   const changes=bars.slice(i-15,i).map((b,j,a)=>j?b.close-a[j-1].close:0).slice(1);
   const up=changes.reduce((s,x)=>s+Math.max(x,0),0),down=changes.reduce((s,x)=>s+Math.max(-x,0),0);
