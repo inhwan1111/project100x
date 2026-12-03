@@ -226,4 +226,27 @@ test('breakout uses exactly 20 historical sessions and never reads the entry bar
  b[19].volume=2000;
  assert.equal(engine.signal(b,40,'거래량 돌파').active,false);
 });
+test('simple 14-session RSI handles flat, rising, falling and balanced prices',()=>{
+ const seq=fn=>Array.from({length:15},(_,i)=>fn(i));
+ assert.equal(engine.rsi14Simple(seq(()=>100)),50);
+ assert.equal(engine.rsi14Simple(seq(i=>100+i)),100);
+ assert.equal(engine.rsi14Simple(seq(i=>100-i)),0);
+ assert.equal(engine.rsi14Simple(seq(i=>100+i%2)),50);
+});
+test('simple RSI rejects malformed or incomplete price windows',()=>{
+ for(const bad of [null,[],Array(14).fill(100),Array(16).fill(100),Array(15),...[-1,0,NaN,Infinity,'100'].map(x=>[x,...Array(14).fill(100)])]){
+  assert.equal(engine.rsi14Simple(bad),null);
+ }
+});
+test('oversold rebound requires a bullish signal bar and ignores entry and future bars',()=>{
+ const b=sample();
+ for(let i=25;i<40;i++){const close=140-(i-25)*2;b[i]={...b[i],open:close+1,high:close+2,low:close-2,close};}
+ assert.equal(engine.signal(b,40,'과매도 반등').active,false);
+ b[39].open=b[39].close-1;
+ assert.equal(engine.signal(b,40,'과매도 반등').active,true);
+ b[40]=null;b[41]=null;
+ assert.equal(engine.signal(b,40,'과매도 반등').active,true);
+ for(let i=25;i<40;i++)b[i]={...b[i],open:99,high:101,low:98,close:100};
+ assert.equal(engine.signal(b,40,'과매도 반등').active,false);
+});
 console.log('Regression tests passed');
