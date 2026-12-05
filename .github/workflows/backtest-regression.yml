@@ -21,3 +21,4 @@ jobs:
           node tests/market-data-v09.test.js
           node tests/macd-indicators.test.js
           node tests/band-oscillators.test.js
+          node tests/technical-snapshot.test.js
